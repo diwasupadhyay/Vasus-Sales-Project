@@ -1,0 +1,33 @@
+{
+  "name": "vasus-sales-system",
+  "version": "1.0.0",
+  "description": "Cloud-based Sales Management System for Vasus Brakes India",
+  "main": "index.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test-db": "node server.js",
+    "deploy": "vercel --prod"
+  },
+  "keywords": [
+    "sales",
+    "management",
+    "automotive",
+    "cloud",
+    "vercel",
+    "postgresql"
+  ],
+  "author": "Vasus Brakes India",
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "pg": "^8.11.3"
+  },
+  "devDependencies": {
+    "@vercel/node": "^3.0.12"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

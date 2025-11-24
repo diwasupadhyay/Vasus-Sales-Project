@@ -1,0 +1,36 @@
+# Ensure line endings are handled consistently
+* text=auto
+
+# Web files
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+
+# Documentation
+README.md text eol=lf
+LICENSE text eol=lf
+*.md text eol=lf
+
+# Configuration files
+.gitignore text eol=lf
+.gitattributes text eol=lf
+.env.example text eol=lf
+
+# Node.js
+package.json text eol=lf
+package-lock.json text eol=lf
+*.js text eol=lf
+
+# Images (if any are added later)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.svg text eol=lf
+
+# Archives
+*.zip binary
+*.tar.gz binary

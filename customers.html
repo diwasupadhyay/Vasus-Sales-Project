@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customers - Vasus Digital Sales System</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚗</text></svg>">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="logo">Vasus Digital Sales System</h1>
+                <div class="header-actions">
+                    <div class="user-profile">
+                        <span id="userName">Loading...</span>
+                        <button class="logout-btn" onclick="logout()">Logout</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Sidebar -->
+        <nav class="sidebar">
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="index.html" class="nav-link">
+                        <span class="nav-icon">📊</span>
+                        Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="products.html" class="nav-link">
+                        <span class="nav-icon">📦</span>
+                        Products
+                    </a>
+                </li>
+                <li class="nav-item active">
+                    <a href="customers.html" class="nav-link">
+                        <span class="nav-icon">👥</span>
+                        Customers
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="orders.html" class="nav-link">
+                        <span class="nav-icon">📋</span>
+                        Orders
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <h2>Customers</h2>
+                <div class="page-actions">
+                    <div class="search-container">
+                        <input type="text" id="searchInput" placeholder="Search customers..." class="search-input">
+                    </div>
+                    <button class="primary-btn">Add Customer</button>
+                </div>
+            </div>
+
+            <!-- Customers Content -->
+            <div class="customers-content">
+                <div id="customersLoading" class="loading-state">
+                    <div class="loading-spinner"></div>
+                    <p>Loading customers...</p>
+                </div>
+                
+                <div id="customersTable" class="table-container" style="display: none;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Customer Name</th>
+                                <th>Business Name</th>
+                                <th>Phone</th>
+                                <th>Email</th>
+                                <th>Credit Limit</th>
+                                <th>Outstanding Balance</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customersTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        let customers = [];
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            checkAuth();
+            await loadCustomers();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            document.getElementById('searchInput').addEventListener('input', filterCustomers);
+        }
+
+        async function loadCustomers() {
+            try {
+                const response = await fetchCustomers();
+                customers = response.data || [];
+                renderCustomers(customers);
+                hideLoading();
+            } catch (error) {
+                console.error('Error loading customers:', error);
+                showError('Failed to load customers');
+                hideLoading();
+            }
+        }
+
+        function renderCustomers(customersToRender) {
+            const tbody = document.getElementById('customersTableBody');
+            tbody.innerHTML = '';
+
+            customersToRender.forEach(customer => {
+                const creditStatus = getCreditStatus(customer.outstanding_balance, customer.credit_limit);
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${customer.customer_name}</td>
+                    <td>${customer.business_name || '-'}</td>
+                    <td>${customer.phone || '-'}</td>
+                    <td>${customer.email || '-'}</td>
+                    <td>₹${formatCurrency(customer.credit_limit)}</td>
+                    <td>₹${formatCurrency(customer.outstanding_balance)}</td>
+                    <td><span class="status-badge ${creditStatus.class}">${creditStatus.text}</span></td>
+                    <td>
+                        <button class="action-btn edit-btn" onclick="editCustomer('${customer.customer_id}')">Edit</button>
+                        <button class="action-btn view-btn" onclick="viewCustomer('${customer.customer_id}')">View</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function filterCustomers() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            
+            const filtered = customers.filter(customer => {
+                return customer.customer_name.toLowerCase().includes(searchTerm) ||
+                       (customer.business_name && customer.business_name.toLowerCase().includes(searchTerm)) ||
+                       (customer.email && customer.email.toLowerCase().includes(searchTerm)) ||
+                       (customer.phone && customer.phone.includes(searchTerm));
+            });
+
+            renderCustomers(filtered);
+        }
+
+        function getCreditStatus(outstanding, limit) {
+            const ratio = outstanding / limit;
+            if (ratio > 0.9) return { class: 'danger', text: 'Over Limit' };
+            if (ratio > 0.7) return { class: 'warning', text: 'Near Limit' };
+            return { class: 'success', text: 'Good Standing' };
+        }
+
+        function hideLoading() {
+            document.getElementById('customersLoading').style.display = 'none';
+            document.getElementById('customersTable').style.display = 'block';
+        }
+
+        function editCustomer(customerId) {
+            alert('Edit customer feature coming soon!');
+        }
+
+        function viewCustomer(customerId) {
+            alert('View customer details feature coming soon!');
+        }
+    </script>
+</body>
+</html>

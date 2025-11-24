@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orders - Vasus Digital Sales System</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚗</text></svg>">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="logo">Vasus Digital Sales System</h1>
+                <div class="header-actions">
+                    <div class="user-profile">
+                        <span id="userName">Loading...</span>
+                        <button class="logout-btn" onclick="logout()">Logout</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Sidebar -->
+        <nav class="sidebar">
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="index.html" class="nav-link">
+                        <span class="nav-icon">📊</span>
+                        Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="products.html" class="nav-link">
+                        <span class="nav-icon">📦</span>
+                        Products
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="customers.html" class="nav-link">
+                        <span class="nav-icon">👥</span>
+                        Customers
+                    </a>
+                </li>
+                <li class="nav-item active">
+                    <a href="orders.html" class="nav-link">
+                        <span class="nav-icon">📋</span>
+                        Orders
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <h2>Orders</h2>
+                <div class="page-actions">
+                    <div class="search-container">
+                        <input type="text" id="searchInput" placeholder="Search orders..." class="search-input">
+                    </div>
+                    <button class="primary-btn">Create Order</button>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="filters-section">
+                <select id="statusFilter" class="filter-select">
+                    <option value="">All Statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Confirmed">Confirmed</option>
+                    <option value="Shipped">Shipped</option>
+                    <option value="Delivered">Delivered</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+            </div>
+
+            <!-- Orders Content -->
+            <div class="orders-content">
+                <div id="ordersLoading" class="loading-state">
+                    <div class="loading-spinner"></div>
+                    <p>Loading orders...</p>
+                </div>
+                
+                <div id="ordersTable" class="table-container" style="display: none;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Order Number</th>
+                                <th>Customer</th>
+                                <th>Order Date</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ordersTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        let orders = [];
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            checkAuth();
+            await loadOrders();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            document.getElementById('searchInput').addEventListener('input', filterOrders);
+            document.getElementById('statusFilter').addEventListener('change', filterOrders);
+        }
+
+        async function loadOrders() {
+            try {
+                const response = await fetchOrders();
+                orders = response.data || [];
+                renderOrders(orders);
+                hideLoading();
+            } catch (error) {
+                console.error('Error loading orders:', error);
+                showError('Failed to load orders');
+                hideLoading();
+            }
+        }
+
+        function renderOrders(ordersToRender) {
+            const tbody = document.getElementById('ordersTableBody');
+            tbody.innerHTML = '';
+
+            ordersToRender.forEach(order => {
+                const statusClass = getStatusClass(order.status);
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${order.order_number}</td>
+                    <td>${order.customer_name}</td>
+                    <td>${formatDate(order.order_date)}</td>
+                    <td>₹${formatCurrency(order.total_amount)}</td>
+                    <td><span class="status-badge ${statusClass}">${order.status}</span></td>
+                    <td>
+                        <button class="action-btn edit-btn" onclick="editOrder('${order.order_id}')">Edit</button>
+                        <button class="action-btn view-btn" onclick="viewOrder('${order.order_id}')">View</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function filterOrders() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+            
+            const filtered = orders.filter(order => {
+                const matchesSearch = order.order_number.toLowerCase().includes(searchTerm) ||
+                                    order.customer_name.toLowerCase().includes(searchTerm);
+                const matchesStatus = !statusFilter || order.status === statusFilter;
+
+                return matchesSearch && matchesStatus;
+            });
+
+            renderOrders(filtered);
+        }
+
+        function getStatusClass(status) {
+            switch (status.toLowerCase()) {
+                case 'pending': return 'warning';
+                case 'confirmed': return 'info';
+                case 'shipped': return 'primary';
+                case 'delivered': return 'success';
+                case 'cancelled': return 'danger';
+                default: return 'secondary';
+            }
+        }
+
+        function hideLoading() {
+            document.getElementById('ordersLoading').style.display = 'none';
+            document.getElementById('ordersTable').style.display = 'block';
+        }
+
+        function editOrder(orderId) {
+            alert('Edit order feature coming soon!');
+        }
+
+        function viewOrder(orderId) {
+            alert('View order details feature coming soon!');
+        }
+    </script>
+</body>
+</html>
